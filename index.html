@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ASOE - Aplikasi Stock Opname Erick</title>
-<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-<script>window.Html5Qrcode || document.write('<script src="./html5-qrcode.min.js"><\/script>');</script>
+<script src="./html5-qrcode.min.js" type="text/javascript"></script>
+<script src="https://jsdelivr.net"></script>
 <style>
   :root { --primary: #1e40af; --success: #15803d; --danger: #b91c1c; --bg: #f1f5f9; }
   body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #1e293b; }
@@ -54,7 +54,6 @@
 </head>
 <body>
 
-<!-- HALAMAN 1: DASHBOARD (KIRI: UNIT | KANAN: PART, OLI DLL) -->
 <div id="dashboardScreen" class="center-box">
   <h3>📦 ASOE Stock Opname</h3>
   <p style="text-align:center; color:#64748b; font-size:14px; margin-top:-8px;">Pilih menu Stock Opname:</p>
@@ -70,7 +69,6 @@
   </div>
 </div>
 
-<!-- HALAMAN 2: FORM IDENTITAS PETUGAS -->
 <div id="loginScreen" class="center-box" style="display:none;">
   <h3>📋 Data Petugas (<span id="selectedCatLabel" style="color:#15803d;"></span>)</h3>
   <div class="login-group">
@@ -91,7 +89,6 @@
   </div>
 </div>
 
-<!-- HALAMAN 3A: MENU UNIT (PLACEHOLDER) -->
 <div id="unitScreen" class="container" style="display:none;">
   <h2><span>🚗 Stock Opname UNIT </span><span class="badge">ASOE - UNIT</span></h2>
   <div class="info-bar">
@@ -104,11 +101,10 @@
   <div style="text-align:center; padding:50px 20px; background:#f8fafc; border:2px dashed #cbd5e1; border-radius:10px;">
     <div style="font-size:48px; margin-bottom:10px;">🚧</div>
     <h3 style="margin:0 0 8px 0; color:#1e293b;">Modul Stock Opname UNIT</h3>
-    <p style="color:#64748b; font-size:14px; margin:0;">Menu sudah siap. Fitur scan No. Rangka / Mesin akan kita diskusikan dan pasang di sini.</p>
+    <p style="color:#64748b; font-size:14px; margin:0;">Menu sudah siap. Fitur scan No. Rangka / Mesin akan ditambahkan di tahap berikutnya.</p>
   </div>
 </div>
 
-<!-- HALAMAN 3B: MENU PART, OLI DLL -->
 <div id="appScreen" class="container" style="display:none;">
   <h2><span>📦 Sistem Stock Opname </span><span class="badge">ASOE - Part, Oli dll</span></h2>
   <div class="info-bar">
@@ -133,15 +129,28 @@
       <button class="btn btn-danger" onclick="resetData()">🗑️ Reset</button>
     </div>
   </div>
-    <div class="scan-box">
+  <div class="scan-box">
     <div id="reader"></div>
-    <button type="button" id="btnTriggerScan" class="btn btn-success" 
-            style="display:none; width:100%; max-width:400px; margin:0 auto 12px auto; padding:16px; font-size:18px; letter-spacing:1px; box-shadow:0 4px 10px rgba(21,128,61,0.3);" 
+    <button type="button" id="btnTriggerScan" class="btn btn-success"
+            style="display:none; width:100%; max-width:400px; margin:0 auto 12px auto; padding:16px; font-size:18px; letter-spacing:1px; box-shadow:0 4px 10px rgba(21,128,61,0.3);"
             onclick="fireScanTrigger()">
       🎯 TEMBAK SCAN
     </button>
-    <div class="input-row">
 
+    <div id="ocrWrap" style="display:none; max-width:400px; margin:10px auto; text-align:center;">
+      <div style="position:relative; border-radius:8px; overflow:hidden; background:#000;">
+        <video id="ocrVideo" autoplay playsinline muted style="width:100%; display:block;"></video>
+        <div style="position:absolute; top:32%; left:8%; right:8%; height:36%; border:3px dashed #facc15; box-shadow:0 0 0 9999px rgba(0,0,0,0.55); pointer-events:none; display:flex; align-items:flex-end; justify-content:center;">
+          <span style="background:rgba(0,0,0,0.75); color:#fef08a; font-size:11px; padding:2px 8px; border-radius:4px; margin-bottom:4px;">Posisikan tulisan kode part di dalam kotak</span>
+        </div>
+      </div>
+      <button type="button" id="btnSnapOcr" class="btn btn-primary" onclick="captureOcrCode()"
+              style="width:100%; margin-top:10px; padding:16px; font-size:17px; letter-spacing:0.5px;">
+        📸 JEPRET KODE PART
+      </button>
+    </div>
+
+    <div class="input-row">
       <div class="field-group" style="flex: 1; min-width: 220px;">
         <label for="scanInput">Scan Barcode / Ketik Kode Barang:</label>
         <input type="text" id="scanInput" placeholder="Arahkan scanner atau ketik kode..." autofocus>
@@ -152,8 +161,9 @@
       </div>
       <button class="btn btn-primary" style="height: 45px;" onclick="submitEntry()">➕ Simpan</button>
       <button class="btn btn-outline" style="height: 45px;" id="btnCam" onclick="toggleCamera()">📷 Kamera HP</button>
+      <button class="btn btn-outline" style="height: 45px; background:#fefce8; border-color:#ca8a04;" id="btnOcrCam" onclick="toggleOcrCamera()">📸 Baca Kode Part</button>
     </div>
-    <div class="note" id="lastLog">Tips: silahkan barcode atau input kode barcode lalu isi Qty.</div>
+    <div class="note" id="lastLog">Tips: gunakan Kamera HP untuk barcode atau Baca Kode Part untuk tulisan huruf/angka.</div>
   </div>
   <div class="summary-cards">
     <div class="card"><small>Total Item</small><strong id="sumItems">0</strong></div>
@@ -176,6 +186,7 @@
   let masterDB = JSON.parse(localStorage.getItem('so_master') || '{}');
   let scannedData = JSON.parse(localStorage.getItem('so_scanned') || '{}');
   let html5QrCode = null, camActive = false;
+  let ocrStream = null, ocrActive = false;
 
   const scanInput = document.getElementById('scanInput');
   const qtyInput = document.getElementById('qtyInput');
@@ -199,13 +210,8 @@
   }
 
   function backToDashboard() {
-    if (camActive && html5QrCode) {
-      html5QrCode.stop().then(() => {
-        document.getElementById('reader').style.display = 'none';
-        document.getElementById('btnCam').innerText = '📷 Kamera HP';
-        camActive = false;
-      });
-    }
+    if (camActive) toggleCamera();
+    if (ocrActive) toggleOcrCamera();
     localStorage.removeItem('so_category');
     selectedCategory = '';
     showScreen('dashboardScreen');
@@ -258,7 +264,7 @@
     }
   }
 
-    function cleanBarcode(raw) {
+  function cleanBarcode(raw) {
     if (!raw) return '';
     return String(raw).trim();
   }
@@ -309,6 +315,7 @@
     qtyInput.value = 1;
     scanInput.focus();
   }
+
   let lastScannedCode = null;
 
   function addStock(code, addQty) {
@@ -368,17 +375,15 @@
     document.getElementById('sumItems').innerText = tItems;
     document.getElementById('sumQty').innerText = tQty.toLocaleString('id-ID');
   }
-
-    let isTriggerReady = false;
+  let isTriggerReady = false;
 
   function fireScanTrigger() {
     if (!camActive || !html5QrCode) return;
     const btnTrig = document.getElementById('btnTriggerScan');
     btnTrig.innerText = '🔍 Membidik...';
-    btnTrig.style.background = '#d97706'; // Warna oranye saat membidik
+    btnTrig.style.background = '#d97706';
     isTriggerReady = true;
 
-    // Jika dalam 1,5 detik barcode tidak terbaca (misal buram), kembalikan tombol ke siap tembak
     setTimeout(() => {
       if (isTriggerReady) {
         isTriggerReady = false;
@@ -393,8 +398,10 @@
     const btnCam = document.getElementById('btnCam');
     const btnTrig = document.getElementById('btnTriggerScan');
 
+    if (ocrActive) toggleOcrCamera();
+
     if (typeof Html5Qrcode === 'undefined') {
-      alert("Pastikan HP terhubung internet saat membuka file ini.");
+      alert("File html5-qrcode.min.js belum terunggah di folder yang sama.");
       return;
     }
 
@@ -407,14 +414,11 @@
         { facingMode: "environment" },
         { fps: 15, qrbox: { width: 250, height: 150 } },
         (txt) => {
-          // Hanya masukkan data JIKA tombol tembak sedang ditekan
           if (!isTriggerReady) return;
           isTriggerReady = false;
-
           scanInput.value = txt;
           submitEntry();
 
-          // Kembalikan tampilan tombol ke siap tembak berikutnya
           btnTrig.innerText = '✅ TERBACA! (Tekan lagi untuk scan)';
           btnTrig.style.background = '#1e40af';
           setTimeout(() => {
@@ -446,6 +450,91 @@
     }
   }
 
+  function toggleOcrCamera() {
+    const ocrWrap = document.getElementById('ocrWrap');
+    const ocrVideo = document.getElementById('ocrVideo');
+    const btnOcr = document.getElementById('btnOcrCam');
+
+    if (camActive) toggleCamera();
+
+    if (!ocrActive) {
+      if (typeof Tesseract === 'undefined') {
+        alert("Library pembaca teks belum termuat. Pastikan HP terhubung internet.");
+        return;
+      }
+      btnOcr.innerText = '⏳ Membuka...';
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      }).then(stream => {
+        ocrStream = stream;
+        ocrVideo.srcObject = stream;
+        ocrWrap.style.display = 'block';
+        btnOcr.innerText = '⏹️ Tutup Baca Kode';
+        ocrActive = true;
+      }).catch(() => {
+        alert("Kamera gagal dibuka. Pastikan izin kamera di Chrome aktif.");
+        btnOcr.innerText = '📸 Baca Kode Part';
+      });
+    } else {
+      if (ocrStream) {
+        ocrStream.getTracks().forEach(t => t.stop());
+        ocrStream = null;
+      }
+      ocrWrap.style.display = 'none';
+      btnOcr.innerText = '📸 Baca Kode Part';
+      ocrActive = false;
+    }
+  }
+
+  async function captureOcrCode() {
+    if (!ocrActive) return;
+    const video = document.getElementById('ocrVideo');
+    const btnSnap = document.getElementById('btnSnapOcr');
+    const origText = btnSnap.innerText;
+
+    btnSnap.disabled = true;
+    btnSnap.innerText = '⏳ Sedang membaca tulisan...';
+
+    try {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const sx = Math.floor(vw * 0.08);
+      const sy = Math.floor(vh * 0.32);
+      const sw = Math.floor(vw * 0.84);
+      const sh = Math.floor(vh * 0.36);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = sw;
+      canvas.height = sh;
+      const ctx = canvas.getContext('2d');
+
+      ctx.filter = 'grayscale(100%) contrast(160%)';
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
+
+      const result = await Tesseract.recognize(canvas, 'eng', {
+        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./ '
+      });
+
+      const rawLines = result.data.text.split('\n').map(s => s.trim()).filter(s => s.length >= 3);
+      const detected = rawLines.length > 0 ? rawLines[0] : '';
+
+      if (detected) {
+        beep();
+        scanInput.value = detected;
+        scanInput.focus();
+        scanInput.select();
+        document.getElementById('lastLog').innerHTML = `🔤 Terbaca: <b>${detected}</b> — <i>Periksa huruf/angka lalu tekan <b>Simpan</b></i>`;
+      } else {
+        alert("Tulisan tidak terbaca. Dekatkan/jauhkan sedikit agar fokus & pastikan cahaya terang.");
+      }
+    } catch (err) {
+      alert("Gagal memproses gambar. Coba jepret ulang.");
+    } finally {
+      btnSnap.disabled = false;
+      btnSnap.innerText = origText;
+    }
+  }
 
   function parseCSV(text) {
     const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
