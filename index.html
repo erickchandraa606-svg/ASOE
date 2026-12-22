@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASOE - Aplikasi Stock Opname Erick</title>
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<style>
+  :root { --primary: #1e40af; --success: #15803d; --danger: #b91c1c; --bg: #f1f5f9; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #1e293b; }
+  .container { max-width: 1100px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+  h2 { margin-top: 0; color: var(--primary); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .badge { font-size: 12px; background: #dbeafe; color: var(--primary); padding: 6px 12px; border-radius: 20px; font-weight: 700; }
+  .grid-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 15px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+  .btn { padding: 10px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+  .scan-box { background: #eff6ff; border: 2px solid #93c5fd; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .field-group { display: flex; flex-direction: column; gap: 4px; }
+  .field-group label { font-size: 12px; font-weight: 700; color: #1e3a8a; }
+  input[type="text"], input[type="number"] { padding: 12px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 16px; }
+  #scanInput { font-weight: bold; width: 100%; box-sizing: border-box; }
+  #qtyInput { font-weight: bold; width: 110px; text-align: center; background: #fefce8; border-color: #ca8a04; box-sizing: border-box; }
+  #reader { width: 100%; max-width: 400px; margin: 10px auto; display: none; border-radius: 8px; overflow: hidden; }
+  .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 15px; }
+  .card { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; }
+  .card small { color: #64748b; display: block; font-size: 12px; }
+  .card strong { font-size: 18px; color: #0f172a; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+  th { background: #f1f5f9; font-weight: 700; }
+  .num { text-align: right; }
+  .status-ok { color: var(--success); font-weight: bold; }
+  .status-diff { color: var(--danger); font-weight: bold; }
+  .qty-edit { width: 65px; padding: 4px; text-align: right; font-weight: bold; }
+  .note { font-size: 12px; color: #475569; margin-top: 8px; }
+  input:focus { outline: none; border-color: #1e40af; background: #fff; box-shadow: 0 0 0 3px rgba(30,64,175,0.2); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2><span>📦 Sistem Stock Opname </span><span class="badge">ASOE - Aplikasi Stock Opname Erick</span></h2>
+  <div class="grid-controls">
+    <div>
+      <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:4px;">1. Impor Master Barang (CSV)</label>
+      <input type="file" id="masterFile" accept=".csv" style="font-size:12px;width:100%;">
+    </div>
+    <div>
+      <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:4px;">2. Gabung Hasil Tim (Multi CSV)</label>
+      <input type="file" id="mergeFiles" accept=".csv" multiple style="font-size:12px;width:100%;">
+    </div>
+    <div style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;">
+      <button class="btn btn-outline" onclick="downloadTemplateMaster()">📄 Template</button>
+      <button class="btn btn-success" onclick="exportResultCSV()">💾 Export CSV</button>
+      <button class="btn btn-danger" onclick="resetData()">🗑️ Reset</button>
+    </div>
+  </div>
+  <div class="scan-box">
+    <div id="reader"></div>
+    <div class="input-row">
+      <div class="field-group" style="flex: 1; min-width: 220px;">
+        <label for="scanInput">Scan Barcode / Ketik Kode Barang:</label>
+        <input type="text" id="scanInput" placeholder="Arahkan scanner atau ketik kode..." autofocus>
+      </div>
+      <div class="field-group">
+        <label for="qtyInput">Qty (Default 1):</label>
+        <input type="number" id="qtyInput" value="1" min="1">
+      </div>
+      <button class="btn btn-primary" style="height: 45px;" onclick="submitEntry()">➕ Simpan</button>
+      <button class="btn btn-outline" style="height: 45px;" id="btnCam" onclick="toggleCamera()">📷 Kamera HP</button>
+    </div>
+    <div class="note" id="lastLog">Tips: silahkan barcode atau input kode barcode lalu isi Qty.</div>
+  </div>
+  <div class="summary-cards">
+    <div class="card"><small>Total Item</small><strong id="sumItems">0</strong></div>
+    <div class="card"><small>Total Qty Fisik</small><strong id="sumQty">0</strong></div>
+    <div class="card"><small>Total Nilai (Rp)</small><strong id="sumValue">Rp 0</strong></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Barcode</th><th>Nama Produk</th><th class="num">Sistem</th><th class="num">Fisik</th><th class="num">Selisih</th><th class="num">Harga</th><th class="num">Total Nilai</th><th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  let masterDB = JSON.parse(localStorage.getItem('so_master') || '{}');
+  let scannedData = JSON.parse(localStorage.getItem('so_scanned') || '{}');
+  let html5QrCode = null, camActive = false;
+
+  const scanInput = document.getElementById('scanInput');
+  const qtyInput = document.getElementById('qtyInput');
+
+  function cleanBarcode(raw) {
+    if (!raw) return '';
+    return String(raw).trim().split(' ')[0].replace(/-/g, '');
+  }
+
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.1);
+    } catch(e) {}
+  }
+
+   // Deteksi otomatis tembakan scanner fisik (tanpa perlu Enter / klik Simpan)
+  let scanTimer = null;
+  let lastKeyTime = 0;
+
+  scanInput.addEventListener('input', () => {
+    clearTimeout(scanTimer);
+    const now = Date.now();
+    const diff = now - lastKeyTime;
+    lastKeyTime = now;
+
+    // Jika ketikan sangat cepat (< 60ms antar karakter = alat scanner) & panjang >= 4 karakter
+    if (diff < 60 && scanInput.value.trim().length >= 4) {
+      scanTimer = setTimeout(() => {
+        submitEntry();
+      }, 150); // Otomatis simpan 0,15 detik setelah scanner selesai tembak
+    }
+  });
+
+  // Tetap dukung tombol Enter jika scanner mengirim Enter atau saat ketik manual
+  scanInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(scanTimer);
+      submitEntry();
+    }
+  });
+  qtyInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitEntry(); } });
+
+
+  // Blok otomatis angka di kotak Qty saat diklik agar gampang langsung ketik 200
+  qtyInput.addEventListener('focus', () => qtyInput.select());
+  document.addEventListener('keydown', e => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      scanInput.focus();
+    }
+  });
+
+  function submitEntry() {
+    const code = cleanBarcode(scanInput.value);
+    if (!code) { scanInput.focus(); return; }
+    let qty = parseInt(qtyInput.value, 10);
+    if (isNaN(qty) || qty <= 0) qty = 1;
+
+    beep();
+    addStock(code, qty);
+
+    // Reset kotak kode kosong & kembalikan Qty ke 1 siap untuk scan berikutnya
+    scanInput.value = '';
+    qtyInput.value = 1;
+    scanInput.focus();
+  }
+
+    let lastScannedCode = null;
+
+  function addStock(code, addQty) {
+    const master = masterDB[code] || { name: 'Produk Belum Terdaftar', price: 0, sysQty: 0 };
+    if (!scannedData[code]) {
+      scannedData[code] = { barcode: code, name: master.name, price: master.price, sysQty: master.sysQty, physQty: 0 };
+    }
+    scannedData[code].physQty += addQty;
+    lastScannedCode = code; // Tandai barang terakhir yang di-scan
+    saveAndRender();
+    document.getElementById('lastLog').innerHTML = `✅ Masuk: <b>${code}</b> - ${scannedData[code].name} (Total: <b>${scannedData[code].physQty}</b>) — <i>Ketik angka jika ingin ubah Qty baris teratas</i>`;
+  }
+
+
+  function updateDirectQty(code, newVal) {
+    const val = parseInt(newVal, 10);
+    if (!isNaN(val) && val >= 0) { scannedData[code].physQty = val; saveAndRender(); }
+  }
+
+  function deleteRow(code) {
+    if (confirm(`Hapus ${code}?`)) { delete scannedData[code]; saveAndRender(); }
+  }
+
+    function saveAndRender() {
+    localStorage.setItem('so_scanned', JSON.stringify(scannedData));
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    let tItems = 0, tQty = 0, tVal = 0;
+
+    const items = Object.values(scannedData).reverse();
+    if (lastScannedCode && scannedData[lastScannedCode]) {
+      const idx = items.findIndex(x => x.barcode === lastScannedCode);
+      if (idx > 0) {
+        const [latest] = items.splice(idx, 1);
+        items.unshift(latest);
+      }
+    }
+
+    items.forEach((i, index) => {
+      tItems++; tQty += i.physQty;
+      const rVal = i.physQty * i.price; tVal += rVal;
+      const diff = i.physQty - i.sysQty;
+      const isLatest = (index === 0 && i.barcode === lastScannedCode);
+
+      tbody.innerHTML += `<tr style="${isLatest ? 'background:#fef9c3;' : ''}">
+        <td><b>${i.barcode}</b></td><td>${i.name}</td><td class="num">${i.sysQty}</td>
+        <td class="num">
+          <input type="number" class="qty-edit" id="${isLatest ? 'latestQtyBox' : ''}" 
+                 value="${i.physQty}" 
+                 onfocus="this.select()"
+                 onkeydown="if(event.key==='Enter'){this.blur(); scanInput.focus();}"
+                 onchange="updateDirectQty('${i.barcode}', this.value)">
+        </td>
+        <td class="num ${diff===0?'status-ok':'status-diff'}">${diff>0?'+'+diff:diff}</td>
+        <td class="num">${i.price.toLocaleString('id-ID')}</td><td class="num"><b>${rVal.toLocaleString('id-ID')}</b></td>
+        <td><button class="btn btn-danger" style="padding:4px 8px;font-size:11px;" onclick="deleteRow('${i.barcode}')">Hapus</button></td>
+      </tr>`;
+    });
+
+    document.getElementById('sumItems').innerText = tItems;
+    document.getElementById('sumQty').innerText = tQty.toLocaleString('id-ID');
+    document.getElementById('sumValue').innerText = 'Rp ' + tVal.toLocaleString('id-ID');
+  }
+
+
+  
+  function toggleCamera() {
+    const readerDiv = document.getElementById('reader'), btnCam = document.getElementById('btnCam');
+    if (typeof Html5Qrcode === 'undefined') {
+      alert("Pastikan HP terhubung internet saat membuka file ini.");
+      return;
+    }
+    if (!camActive) {
+      readerDiv.style.display = 'block'; btnCam.innerText = '⏳ Membuka...';
+      html5QrCode = new Html5Qrcode("reader");
+      Html5Qrcode.getCameras().then(devices => {
+        if (devices && devices.length) {
+          const backCam = devices[devices.length - 1].id;
+          html5QrCode.start(backCam, { fps: 10, qrbox: { width: 250, height: 150 } }, (txt) => {
+            scanInput.value = txt;
+            submitEntry();
+            html5QrCode.pause();
+            setTimeout(() => { if(camActive) html5QrCode.resume(); }, 1300);
+          }).then(() => {
+            btnCam.innerText = '⏹️ Tutup Kamera';
+            camActive = true;
+          });
+        }
+      }).catch(() => {
+        alert("Kamera diblokir. Buka lewat Chrome dan izinkan kamera.");
+        readerDiv.style.display = 'none'; btnCam.innerText = '📷 Kamera HP';
+      });
+    } else {
+      html5QrCode.stop().then(() => { readerDiv.style.display = 'none'; btnCam.innerText = '📷 Kamera HP'; camActive = false; });
+    }
+  }
+
+
+
+  function parseCSV(text) {
+    const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+    if (lines.length < 2) return [];
+    const sep = lines[0].includes(';') ? ';' : ',';
+    return lines.slice(1).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, '').trim()));
+  }
+
+  document.getElementById('masterFile').addEventListener('change', function(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      let count = 0;
+      parseCSV(evt.target.result).forEach(r => {
+        const code = cleanBarcode(r[0]);
+        if (code) { masterDB[code] = { name: r[1] || 'Tanpa Nama', price: parseFloat(r[2]) || 0, sysQty: parseInt(r[3], 10) || 0 }; count++; }
+      });
+      localStorage.setItem('so_master', JSON.stringify(masterDB));
+      alert(`Berhasil memuat ${count} produk master!`); scanInput.focus();
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('mergeFiles').addEventListener('change', function(e) {
+    const files = Array.from(e.target.files); if (!files.length) return;
+    let done = 0;
+    files.forEach(f => {
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        parseCSV(evt.target.result).forEach(r => {
+          const code = cleanBarcode(r[0]), qty = parseInt(r[3], 10) || 0;
+          if (code && qty > 0) {
+            if (!scannedData[code]) {
+              const m = masterDB[code] || { name: r[1] || 'Temuan', price: parseFloat(r[5]) || 0, sysQty: parseInt(r[2], 10) || 0 };
+              scannedData[code] = { barcode: code, name: m.name, price: m.price, sysQty: m.sysQty, physQty: 0 };
+            }
+            scannedData[code].physQty += qty;
+          }
+        });
+        if (++done === files.length) { saveAndRender(); alert(`Berhasil menggabungkan ${files.length} file tim!`); }
+      };
+      reader.readAsText(f);
+    });
+  });
+
+  function downloadTemplateMaster() {
+    triggerDownload("Barcode;Nama Produk;Harga;Stok Sistem\n08880-85984;Oli Mesin 1L;85000;24\n08880-83575;Oli Gardan;25000;50", "Template_Master.csv");
+  }
+
+  function exportResultCSV() {
+    let csv = "Barcode;Nama Produk;Stok Sistem;Qty Fisik;Selisih;Harga Satuan;Total Nilai\n";
+    Object.values(scannedData).forEach(i => {
+      csv += `"${i.barcode}";"${i.name}";${i.sysQty};${i.physQty};${i.physQty - i.sysQty};${i.price};${i.physQty * i.price}\n`;
+    });
+    triggerDownload(csv, `Hasil_ASOE_${new Date().toISOString().slice(0,10)}.csv`);
+  }
+
+  function triggerDownload(content, filename) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFF" + content], { type: 'text/csv;charset=utf-8;' }));
+    a.download = filename; a.click();
+  }
+
+  function resetData() { if (confirm("Hapus semua data di layar?")) { scannedData = {}; saveAndRender(); } }
+  saveAndRender();
+</script>
+</body>
+</html>
