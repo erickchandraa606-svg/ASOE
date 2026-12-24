@@ -389,9 +389,25 @@
       btnCam.innerText = '⏳ Membuka...';
       html5QrCode = new Html5Qrcode("reader");
 
+            html5QrCode = new Html5Qrcode("reader", {
+        useBarCodeDetectorIfSupported: true
+      });
+
       html5QrCode.start(
         { facingMode: "environment" },
-        { fps: 15, qrbox: { width: 250, height: 150 } },
+        {
+          fps: 20,
+          qrbox: { width: 250, height: 150 },
+          videoConstraints: {
+            facingMode: "environment",
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            advanced: [
+              { focusMode: "continuous" },
+              { zoom: 2.0 }
+            ]
+          }
+        },
         (txt) => {
           if (isCooldown) return;
           isCooldown = true;
@@ -400,8 +416,9 @@
 
           setTimeout(() => {
             isCooldown = false;
-          }, 2500);
+          }, 2000);
         }
+      )
       ).then(() => {
         btnCam.innerText = '⏹️ Tutup Kamera';
         isCooldown = false;
