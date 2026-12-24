@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ASOE - Aplikasi Stock Opname Erick</title>
-<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="./html5-qrcode.min.js" type="text/javascript"></script>
+<script src="https://jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   :root { --primary: #1e40af; --success: #15803d; --danger: #b91c1c; --bg: #f1f5f9; }
   body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: #1e293b; }
@@ -131,12 +131,6 @@
   </div>
   <div class="scan-box">
     <div id="reader"></div>
-    <button type="button" id="btnTriggerScan" class="btn btn-success"
-            style="display:none; width:100%; max-width:400px; margin:0 auto 12px auto; padding:16px; font-size:18px; letter-spacing:1px; box-shadow:0 4px 10px rgba(21,128,61,0.3);"
-            onclick="fireScanTrigger()">
-      🎯 TEMBAK SCAN
-    </button>
-
     <div id="ocrWrap" style="display:none; max-width:400px; margin:10px auto; text-align:center;">
       <div style="position:relative; border-radius:8px; overflow:hidden; background:#000;">
         <video id="ocrVideo" autoplay playsinline muted style="width:100%; display:block;"></video>
@@ -377,26 +371,11 @@
   }
   let isTriggerReady = false;
 
-  function fireScanTrigger() {
-    if (!camActive || !html5QrCode) return;
-    const btnTrig = document.getElementById('btnTriggerScan');
-    btnTrig.innerText = '🔍 Membidik...';
-    btnTrig.style.background = '#d97706';
-    isTriggerReady = true;
-
-    setTimeout(() => {
-      if (isTriggerReady) {
-        isTriggerReady = false;
-        btnTrig.innerText = '🎯 TEMBAK SCAN';
-        btnTrig.style.background = 'var(--success)';
-      }
-    }, 1500);
-  }
+  let isCooldown = false;
 
   function toggleCamera() {
     const readerDiv = document.getElementById('reader');
     const btnCam = document.getElementById('btnCam');
-    const btnTrig = document.getElementById('btnTriggerScan');
 
     if (ocrActive) toggleOcrCamera();
 
@@ -414,37 +393,29 @@
         { facingMode: "environment" },
         { fps: 15, qrbox: { width: 250, height: 150 } },
         (txt) => {
-          if (!isTriggerReady) return;
-          isTriggerReady = false;
+          if (isCooldown) return;
+          isCooldown = true;
           scanInput.value = txt;
           submitEntry();
 
-          btnTrig.innerText = '✅ TERBACA! (Tekan lagi untuk scan)';
-          btnTrig.style.background = '#1e40af';
           setTimeout(() => {
-            if (camActive) {
-              btnTrig.innerText = '🎯 TEMBAK SCAN';
-              btnTrig.style.background = 'var(--success)';
-            }
-          }, 800);
+            isCooldown = false;
+          }, 2500);
         }
       ).then(() => {
         btnCam.innerText = '⏹️ Tutup Kamera';
-        btnTrig.style.display = 'block';
-        isTriggerReady = false;
+        isCooldown = false;
         camActive = true;
       }).catch(() => {
         alert("Kamera diblokir. Buka lewat Chrome dan izinkan kamera.");
         readerDiv.style.display = 'none';
-        btnTrig.style.display = 'none';
         btnCam.innerText = '📷 Kamera HP';
       });
     } else {
       html5QrCode.stop().then(() => {
         readerDiv.style.display = 'none';
-        btnTrig.style.display = 'none';
         btnCam.innerText = '📷 Kamera HP';
-        isTriggerReady = false;
+        isCooldown = false;
         camActive = false;
       });
     }
